@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% from "_m.html" import csrf %}
+{% block body %}
+<h2>Budget</h2>
+<div class="grid">
+  <form class="card" method="post" action="{{ url_for('main.budget_settings') }}">{{ csrf() }}
+    <h3>Your money</h3>
+    <label>Budget period <select name="period">{% for key, label in periods.items() %}<option value="{{ key }}" {{ 'selected' if key == current_user.budget_period }}>{{ key }}</option>{% endfor %}</select></label>
+    <label>Budget (KES) <input name="budget_amount" type="number" step="any" min="0" value="{{ current_user.budget_amount }}"></label>
+    <label>Food budget (KES) <input name="food_budget" type="number" step="any" min="0" value="{{ current_user.food_budget }}"></label>
+    <label>Available balance (KES) <input name="balance" type="number" step="any" min="0" value="{{ current_user.balance|round(2) }}"></label>
+    <button>Save</button>
+  </form>
+  <form class="card" method="post" action="{{ url_for('main.expense_add') }}">{{ csrf() }}
+    <h3>Record an expense</h3>
+    <label>Amount (KES) <input name="amount" type="number" step="any" min="1" required></label>
+    <label>Category <select name="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></label>
+    <label>Note <input name="note" maxlength="120"></label>
+    <label>Date <input name="date" type="date"></label>
+    <button>Add expense</button>
+  </form>
+</div>
+<div class="grid">
+  <div class="card"><h3>This {{ current_user.budget_period }} period</h3>
+    <p class="big">{{ st.spent|kes }} <small>of {{ current_user.budget_amount|kes }}</small></p>
+    {% if status == "over" %}<p class="warn-text">Over budget.</p>{% elif status == "warning" %}<p class="warn-text">Close to your limit.</p>{% endif %}
+    {% for cat, total in by_cat.items() %}<p class="row"><span>{{ cat }}</span><b>{{ total|kes }}</b></p>{% else %}<p>No spending yet.</p>{% endfor %}</div>
+  <div class="card"><h3>Last 7 days</h3>
+    {% for day, total in trend %}<p class="row"><span>{{ day.strftime("%a %d") }}</span><span class="trend"><i style="width: {{ (total / peak * 100)|round }}%"></i></span><b>{{ total|kes }}</b></p>{% endfor %}</div>
+</div>
+<div class="card"><h3>Transaction history</h3>
+  <table><tr><th>Date</th><th>Category</th><th>Note</th><th>Amount</th><th></th></tr>
+  {% for t in txs %}<tr><td>{{ t.date }}</td><td>{{ t.category }}</td><td>{{ t.note }}</td><td>{{ t.amount|kes }}</td>
+    <td><form method="post" action="{{ url_for('main.expense_delete', item_id=t.id) }}">{{ csrf() }}<button class="link">Delete</button></form></td></tr>
+  {% else %}<tr><td colspan="5">No transactions yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

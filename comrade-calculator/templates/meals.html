@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% from "_m.html" import csrf %}
+{% block body %}
+<h2>Meals</h2>
+<div class="card"><h3>Today</h3>
+  <ul class="plain">{% for slot in slots %}<li><b>{{ slot|capitalize }}</b> {{ plan[slot].meal.name if plan.get(slot) else "Not planned" }}</li>{% endfor %}</ul>
+  <small>Meals are ranked by fewest missing ingredients, then lowest cost. Food budget left: {{ food_left|kes }}.</small></div>
+{% for r in ranked %}{% set m = r.meal %}
+<div class="card"><h3>{{ m.name }} <small>{{ m.slot }}, {{ m.prep_minutes }} min</small></h3>
+  <p class="big">{{ r.cost|kes }} {% if r.affordable %}<span class="tag ok">Within food budget</span>{% else %}<span class="tag">Over food budget</span>{% endif %}</p>
+  <p>Needs: {% for i in m.ingredients %}{{ i.quantity|round(2) }} {{ i.unit }} {{ i.name }}{{ ", " if not loop.last }}{% endfor %}</p>
+  {% if r.missing %}<p class="warn-text">Missing: {% for n, q in r.missing %}{{ n }} ({{ q }}){{ ", " if not loop.last }}{% endfor %}</p>{% else %}<p><span class="tag ok">Ready to cook</span></p>{% endif %}
+  <ol>{% for step in m.instructions.splitlines() if step.strip() %}<li>{{ step }}</li>{% endfor %}</ol>
+  {% if m.alternatives %}<p><b>Cheaper option:</b> {{ m.alternatives }}</p>{% endif %}
+  <div class="inline">
+    <form method="post" action="{{ url_for('main.meal_plan', item_id=m.id) }}">{{ csrf() }}<button>Plan for today</button></form>
+    <form method="post" action="{{ url_for('main.meal_cook', item_id=m.id) }}">{{ csrf() }}<button>Cook it</button></form>
+    <form method="post" action="{{ url_for('main.meal_delete', item_id=m.id) }}">{{ csrf() }}<button class="link">Delete</button></form>
+  </div></div>
+{% else %}<div class="card">No meals yet. Add your first one below.</div>{% endfor %}
+<form class="card" method="post" action="{{ url_for('main.meal_add') }}">{{ csrf() }}
+  <h3>Create a meal</h3>
+  <label>Name <input name="name" required></label>
+  <label>Meal time <select name="slot">{% for s in slots %}<option>{{ s }}</option>{% endfor %}</select></label>
+  <label>Prep time (minutes) <input name="prep_minutes" type="number" min="0" value="20"></label>
+  <label>Ingredients, one per line: name, quantity, unit, cost per unit
+    <textarea name="ingredients" rows="4" placeholder="Unga, 0.5, kg, 80&#10;Sukuma wiki, 1, bunch, 20" required></textarea></label>
+  <label>Steps, one per line <textarea name="instructions" rows="4"></textarea></label>
+  <label>Cheaper alternative <input name="alternatives"></label>
+  <button>Save meal</button>
+</form>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block body %}
+<h2>Hujambo, {{ current_user.username }}</h2>
+{% for w in warnings %}<div class="flash warn">{{ w }}</div>{% endfor %}
+<div class="grid">
+  <div class="card"><h3>Available balance</h3><p class="big">{{ current_user.balance|kes }}</p>
+    {% if runway %}<small>Lasts about {{ runway }} days at your recent spending</small>{% else %}<small>Log expenses to see how long it lasts</small>{% endif %}</div>
+  <div class="card"><h3>Spent this {{ period_name }}</h3><p class="big">{{ st.spent|kes }}</p>
+    <small>Budget {{ current_user.budget_amount|kes }}</small>
+    <div class="bar {{ status }}"><span style="width: {{ pct }}%"></span></div></div>
+  <div class="card"><h3>Food budget left</h3><p class="big">{{ st.food_left|kes }}</p><small>Total spent so far: {{ total_spent|kes }}</small></div>
+</div>
+<div class="grid">
+  <div class="card"><h3>Today's meals</h3>
+    <ul class="plain">{% for slot in slots %}<li><b>{{ slot|capitalize }}</b> {{ plan[slot].name if plan.get(slot) else "Not planned" }}</li>{% endfor %}</ul>
+    <a href="{{ url_for('main.meals') }}">Plan meals</a></div>
+  <div class="card"><h3>Still to buy</h3><p class="big">{{ todo|length }} items</p><small>About {{ todo_total|kes }}</small><br><a href="{{ url_for('main.groceries') }}">Open grocery list</a></div>
+  <div class="card"><h3>Pantry</h3><p class="big">{{ pantry_count }} ingredients</p>
+    <small>{{ low|length }} low, {{ expiring|length }} expiring soon</small><br><a href="{{ url_for('main.pantry') }}">Open pantry</a></div>
+</div>
+<div class="card"><h3>Planned vs actual</h3>
+  <p>Planned for this {{ period_name }}: <b>{{ current_user.budget_amount|kes }}</b>. Actual: <b>{{ st.spent|kes }}</b>.
+  {% if top %}Biggest category: <b>{{ top[0] }}</b> ({{ top[1]|kes }}).{% endif %}</p></div>
+{% endblock %}

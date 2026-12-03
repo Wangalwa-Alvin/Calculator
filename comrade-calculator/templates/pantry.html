@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% from "_m.html" import csrf %}
+{% block body %}
+<h2>Pantry</h2>
+<form class="card inline" method="post" action="{{ url_for('main.pantry_add') }}">{{ csrf() }}
+  <input name="name" placeholder="Ingredient" required>
+  <input name="quantity" type="number" step="any" min="0" placeholder="Qty" required class="small">
+  <input name="unit" placeholder="Unit" class="small">
+  <input name="low_threshold" type="number" step="any" min="0" placeholder="Low at" class="small">
+  <input name="expiry" type="date" title="Expiry date (optional)">
+  <button>Add</button>
+</form>
+<div class="card"><table>
+  <tr><th>Ingredient</th><th>Quantity</th><th>Expiry</th><th>Status</th><th></th></tr>
+  {% for i in items %}<tr><td>{{ i.name }}</td>
+    <td><form class="inline" method="post" action="{{ url_for('main.pantry_update', item_id=i.id) }}">{{ csrf() }}<input name="quantity" type="number" step="any" min="0" value="{{ i.quantity }}" class="small"> {{ i.unit }}<button class="link">Update</button></form></td>
+    <td>{{ i.expiry or "" }}</td>
+    <td>{% if i.id in low %}<span class="tag">Low</span>{% endif %}{% if i.id in expiring %}<span class="tag">{{ "Expired" if i.expiry < today else "Expiring soon" }}</span>{% endif %}</td>
+    <td><form method="post" action="{{ url_for('main.pantry_delete', item_id=i.id) }}">{{ csrf() }}<button class="link">Remove</button></form></td></tr>
+  {% else %}<tr><td colspan="5">Nothing in your pantry yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

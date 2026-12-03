@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% from "_m.html" import csrf %}
+{% block body %}
+<h2>Grocery list</h2>
+<div class="card"><p>Still to buy: <b>{{ total|kes }}</b>. Food budget left after this list: <b class="{{ 'warn-text' if left < 0 }}">{{ left|kes }}</b></p></div>
+<form class="card inline" method="post" action="{{ url_for('main.grocery_add') }}">{{ csrf() }}
+  <input name="name" placeholder="Item (e.g. Unga)" required list="kenyan">
+  <datalist id="kenyan"><option>Unga</option><option>Sukuma wiki</option><option>Rice</option><option>Beans</option><option>Maize</option><option>Eggs</option><option>Tomato</option><option>Onion</option><option>Cooking oil</option><option>Sugar</option><option>Tea leaves</option><option>Milk</option><option>Potatoes</option><option>Cabbage</option></datalist>
+  <input name="quantity" type="number" step="any" min="0.01" placeholder="Qty" required>
+  <input name="unit" placeholder="Unit (kg, pcs)">
+  <input name="price" type="number" step="any" min="0" placeholder="Total price" required>
+  <label class="check"><input type="checkbox" name="save"> Save as frequent</label>
+  <button>Add</button>
+</form>
+{% if saved %}<div class="card"><h3>Frequent items</h3>
+  {% for sv in saved %}<form class="inline" method="post" action="{{ url_for('main.grocery_quick', item_id=sv.id) }}">{{ csrf() }}
+    <span>{{ sv.name }} ({{ sv.unit_price|kes }}/{{ sv.unit }})</span><input name="quantity" type="number" step="any" min="0.01" value="1" class="small"><button>Add</button></form>{% endfor %}</div>{% endif %}
+<div class="card"><table>
+  <tr><th>Item</th><th>Qty</th><th>Unit</th><th>Price</th><th></th></tr>
+  {% for i in items %}<tr class="{{ 'done' if i.bought }}">
+    <form method="post" action="{{ url_for('main.grocery_edit', item_id=i.id) }}">{{ csrf() }}
+      <td><input name="name" value="{{ i.name }}" {{ 'disabled' if i.bought }}></td>
+      <td><input name="quantity" type="number" step="any" value="{{ i.quantity }}" class="small" {{ 'disabled' if i.bought }}></td>
+      <td><input name="unit" value="{{ i.unit }}" class="small" {{ 'disabled' if i.bought }}></td>
+      <td><input name="price" type="number" step="any" value="{{ i.price }}" class="small" {{ 'disabled' if i.bought }}></td>
+      <td>{% if not i.bought %}<button class="link">Save</button>{% else %}Bought{% endif %}</td></form>
+    <td>{% if not i.bought %}<form method="post" action="{{ url_for('main.grocery_buy', item_id=i.id) }}">{{ csrf() }}<button class="link">Mark bought</button></form>{% endif %}
+      <form method="post" action="{{ url_for('main.grocery_delete', item_id=i.id) }}">{{ csrf() }}<button class="link">Remove</button></form></td></tr>
+  {% else %}<tr><td colspan="6">Your list is empty. Add what you need to buy.</td></tr>{% endfor %}</table>
+  <small>Marking an item bought adds it to your pantry and records a food expense.</small></div>
+{% endblock %}
